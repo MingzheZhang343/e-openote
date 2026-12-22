@@ -1,0 +1,49 @@
+# Local user experimental data & databases (NEVER commit)
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Secrets, credentials, and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*
+*credential*
+*token*
+
+# Logs, backups, and temporary files
+*.log
+logs/
+*.bak
+*.tmp
+*.swp
+*.swo
+
+# Local shortcuts and OS metadata
+*.lnk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python environments, caches, and build artifacts
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Editor / IDE settings
+.vscode/
+.idea/

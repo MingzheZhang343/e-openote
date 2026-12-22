@@ -1,0 +1,110 @@
+{
+  "id": "EXP-2026-002",
+  "title": "HATU-Mediated Amidation of Benzoic Acid",
+  "project": "Demo Amide Coupling",
+  "status": "running",
+  "reaction_date": "2026-12-20",
+  "temperature": "rt",
+  "duration": "4 h",
+  "atmosphere": "N2",
+  "tags": ["amide", "hatu", "coupling", "demo"],
+  "reagents": [
+    {
+      "id": "rg_am_1",
+      "name": "Benzoic acid",
+      "role": "reactant",
+      "smiles": "O=C(O)c1ccccc1",
+      "formula": "C7H6O2",
+      "mw": 122.12,
+      "is_limiting": true,
+      "equiv": 1.0,
+      "mmol": 2.0,
+      "purity_pct": 100.0,
+      "cas": "65-85-0",
+      "input_mode": "mmol"
+    },
+    {
+      "id": "rg_am_2",
+      "name": "Benzylamine",
+      "role": "reactant",
+      "smiles": "NCc1ccccc1",
+      "formula": "C7H9N",
+      "mw": 107.15,
+      "density_g_ml": 0.981,
+      "is_limiting": false,
+      "equiv": 1.15,
+      "purity_pct": 100.0,
+      "cas": "100-46-9",
+      "input_mode": "equiv"
+    },
+    {
+      "id": "rg_am_3",
+      "name": "HATU",
+      "role": "reagent",
+      "smiles": "CN(C)C(On1nnc2cccnc21)=[N+](C)C.F[P-](F)(F)(F)(F)F",
+      "formula": "C10H15F6N6OP",
+      "mw": 380.23,
+      "is_limiting": false,
+      "equiv": 1.2,
+      "purity_pct": 100.0,
+      "cas": "148893-10-1",
+      "input_mode": "equiv"
+    },
+    {
+      "id": "rg_am_4",
+      "name": "DIPEA",
+      "role": "base",
+      "smiles": "CCN(C(C)C)C(C)C",
+      "formula": "C8H19N",
+      "mw": 129.24,
+      "density_g_ml": 0.742,
+      "is_limiting": false,
+      "equiv": 2.5,
+      "purity_pct": 100.0,
+      "cas": "7087-68-5",
+      "input_mode": "equiv"
+    }
+  ],
+  "solvents": [
+    {
+      "id": "sv_am_1",
+      "name": "DMF",
+      "smiles": "CN(C)C=O",
+      "mw": 73.09,
+      "density_g_ml": 0.944,
+      "mode": "concentration",
+      "target_concentration_m": 0.2,
+      "notes": "anhydrous"
+    }
+  ],
+  "products": [
+    {
+      "id": "pr_am_1",
+      "name": "N-Benzylbenzamide",
+      "smiles": "O=C(NCc1ccccc1)c1ccccc1",
+      "formula": "C14H13NO",
+      "mw": 211.26,
+      "stoich_coeff": 1.0,
+      "actual_mass_mg": null,
+      "notes": "Expected white solid."
+    }
+  ],
+  "procedure": "Dissolved benzoic acid and HATU in anhydrous DMF (10.0 mL). Added DIPEA at 0 °C and stirred for 10 min before adding benzylamine dropwise. Warmed to room temperature and stirred for 4 h.",
+  "workup": "Pending reaction completion. Plan: dilute with EtOAc, wash with 1 M HCl, sat. NaHCO3, and brine.",
+  "observations": "Clear faint yellow homogeneous solution.",
+  "conclusion": "",
+  "tlc_plates": [
+    {
+      "id": "tlc_am_1",
+      "title": "2 h Check",
+      "timepoint": "2 h",
+      "eluent": "PE : EA = 2 : 1",
+      "visualization": "UV254",
+      "notes": "Good conversion observed.",
+      "lanes": [
+        {"id": "lna1", "label": "Acid", "spots": [{"id": "spa1", "rf": 0.14, "label": "SM", "radius": 1.0, "elongation": 1.4, "intensity": 0.8, "color": "#1f2937"}]},
+        {"id": "lna2", "label": "Rxn 2h", "spots": [{"id": "spa2", "rf": 0.48, "label": "Amide", "radius": 1.15, "elongation": 1.0, "intensity": 0.9, "color": "#1f2937"}]}
+      ]
+    }
+  ]
+}

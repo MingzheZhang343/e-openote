@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>e-openote — Local Chemistry ELN</title>
+  <link rel="stylesheet" href="/static/css/styles.css?v=1.0.4" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">e</div>
+        <div>
+          <div class="brand-title">e-openote</div>
+          <div class="brand-sub">Local Chemistry ELN</div>
+        </div>
+      </div>
+
+      <button id="btn-new-exp" class="btn btn-primary btn-block">+ New Experiment</button>
+
+      <div class="sidebar-search">
+        <input id="exp-search" type="text" placeholder="Search ID, title, tag, SMILES..." />
+      </div>
+
+      <div class="filter-pills" id="status-filters">
+        <button class="pill active" data-status="">All</button>
+        <button class="pill" data-status="planned">Planned</button>
+        <button class="pill" data-status="running">Running</button>
+        <button class="pill" data-status="completed">Done</button>
+      </div>
+
+      <div id="exp-list" class="exp-list"></div>
+
+      <div class="sidebar-footer">
+        <div class="footer-label">Master Export (AI-Ready)</div>
+        <div class="footer-actions">
+          <a href="/api/export/excel" class="btn btn-outline btn-sm" download>Excel</a>
+          <a href="/api/export/csv" class="btn btn-outline btn-sm" download>CSV</a>
+        </div>
+        <div class="offline-badge">
+          <span class="dot-green"></span> <span id="app-version-badge">v1.0.4 · 100% Local</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace" id="workspace">
+      <!-- Empty State -->
+      <div id="empty-state" class="empty-state hidden">
+        <h2>No experiment selected</h2>
+        <p>Select an experiment from the left sidebar or create a new one.</p>
+        <button id="btn-empty-new" class="btn btn-primary">+ Create First Experiment</button>
+      </div>
+
+      <!-- Active Experiment View -->
+      <div id="exp-view" class="exp-view">
+        <!-- Sticky Top Header -->
+        <header class="exp-header">
+          <div class="exp-header-top">
+            <div class="exp-id-group">
+              <span id="exp-id-badge" class="exp-id-badge">EXP-2026-001</span>
+              <input id="exp-title" class="exp-title-input" type="text" placeholder="Reaction title..." />
+            </div>
+            <div class="header-actions">
+              <span id="save-indicator" class="save-indicator">Saved</span>
+              <button id="btn-save" class="btn btn-primary btn-sm">Save</button>
+              <button id="btn-duplicate" class="btn btn-outline btn-sm">Duplicate</button>
+              <button id="btn-export-cdxml" class="btn btn-outline btn-sm" title="Export ChemDraw XML">Export .cdxml</button>
+              <button id="btn-export-pdf" class="btn btn-outline btn-sm" title="Export printable PDF lab report">PDF</button>
+              <button id="btn-delete" class="btn btn-danger-outline btn-sm">Delete</button>
+            </div>
+          </div>
+
+          <div class="exp-meta-bar">
+            <label class="meta-item">
+              <span>Project</span>
+              <input id="exp-project" type="text" placeholder="General" />
+            </label>
+            <label class="meta-item">
+              <span>Date</span>
+              <input id="exp-date" type="date" />
+            </label>
+            <label class="meta-item">
+              <span>Status</span>
+              <select id="exp-status">
+                <option value="planned">Planned</option>
+                <option value="running">Running</option>
+                <option value="completed">Completed</option>
+                <option value="failed">Failed</option>
+              </select>
+            </label>
+            <label class="meta-item">
+              <span>Temp</span>
+              <input id="exp-temp" type="text" placeholder="rt / 80 °C" />
+            </label>
+            <label class="meta-item">
+              <span>Time</span>
+              <input id="exp-duration" type="text" placeholder="12 h" />
+            </label>
+            <label class="meta-item">
+              <span>Atm</span>
+              <input id="exp-atm" type="text" placeholder="N2" />
+            </label>
+            <label class="meta-item meta-tags">
+              <span>Tags</span>
+              <input id="exp-tags" type="text" placeholder="suzuki, pd, cross-coupling" />
+            </label>
+          </div>
+
+          <nav class="section-nav">
+            <a href="#sec-scheme" class="sec-link active">Scheme</a>
+            <a href="#sec-stoich" class="sec-link">Stoichiometry</a>
+            <a href="#sec-notebook" class="sec-link">Notebook</a>
+            <a href="#sec-tlc" class="sec-link">TLC Studio</a>
+            <a href="#sec-nmr" class="sec-link">NMR &amp; Files</a>
+          </nav>
+        </header>
+
+        <div class="exp-content">
+          <!-- Warnings Banner -->
+          <div id="warnings-banner" class="warnings-banner hidden"></div>
+
+          <!-- Section 1: Reaction Scheme -->
+          <section id="sec-scheme" class="card">
+            <div class="card-header">
+              <h2>Reaction Scheme</h2>
+              <div class="card-actions">
+                <label class="btn btn-outline btn-sm file-btn">
+                  Import .cdxml
+                  <input id="cdxml-import-input" type="file" accept=".cdxml,.xml" hidden />
+                </label>
+                <button id="btn-open-sketcher-new" class="btn btn-outline btn-sm">Open 2D Sketcher</button>
+                <button id="btn-refresh-scheme" class="btn btn-outline btn-sm">Refresh SVG</button>
+              </div>
+            </div>
+            <div id="reaction-scheme-container" class="scheme-box"></div>
+          </section>
+
+          <!-- Section 2: Stoichiometry Table -->
+          <section id="sec-stoich" class="card">
+            <div class="card-header">
+              <div class="card-title-row">
+                <h2>Stoichiometry Table</h2>
+                <div class="summary-pills">
+                  <span class="stat-pill">Scale: <strong id="stat-scale">—</strong></span>
+                  <span class="stat-pill">Total Solvent: <strong id="stat-solvent">—</strong></span>
+                  <span class="stat-pill">Overall Conc: <strong id="stat-conc">—</strong></span>
+                </div>
+              </div>
+              <div class="card-actions">
+                <button id="btn-add-reagent" class="btn btn-outline btn-sm">+ Reagent</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="stoich-table" id="reagents-table">
+                <thead>
+                  <tr>
+                    <th title="Limiting reagent">Lim</th>
+                    <th>Role</th>
+                    <th>Structure</th>
+                    <th>Name (autocomplete)</th>
+                    <th>SMILES / Formula</th>
+                    <th>MW</th>
+                    <th>Equiv</th>
+                    <th>mmol</th>
+                    <th>Mass (mg)</th>
+                    <th>Vol (mL / µL)</th>
+                    <th>ρ (g/mL)</th>
+                    <th>M (mol/L)</th>
+                    <th>Purity %</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="reagents-tbody"></tbody>
+              </table>
+            </div>
+
+            <!-- Solvents Sub-table -->
+            <div class="subtable-header">
+              <h3>Solvents</h3>
+              <button id="btn-add-solvent" class="btn btn-outline btn-xs">+ Solvent</button>
+            </div>
+            <div class="table-wrap">
+              <table class="stoich-table" id="solvents-table">
+                <thead>
+                  <tr>
+                    <th>Solvent</th>
+                    <th>Calculation Mode</th>
+                    <th>Target Conc (M)</th>
+                    <th>mL / mmol</th>
+                    <th>Volume (mL)</th>
+                    <th>Notes</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="solvents-tbody"></tbody>
+              </table>
+            </div>
+
+            <!-- Products Sub-table -->
+            <div class="subtable-header">
+              <h3>Products &amp; Yield</h3>
+              <button id="btn-add-product" class="btn btn-outline btn-xs">+ Product</button>
+            </div>
+            <div class="table-wrap">
+              <table class="stoich-table" id="products-table">
+                <thead>
+                  <tr>
+                    <th>Structure</th>
+                    <th>Product Name</th>
+                    <th>SMILES / Formula</th>
+                    <th>MW</th>
+                    <th>Coeff</th>
+                    <th>Theo (mg)</th>
+                    <th>Actual (mg)</th>
+                    <th>Iso Yield %</th>
+                    <th>NMR Yield %</th>
+                    <th>RSM %</th>
+                    <th>Mass Bal %</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="products-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Section 3: Lab Notebook -->
+          <section id="sec-notebook" class="card">
+            <div class="card-header">
+              <h2>Lab Notebook</h2>
+            </div>
+            <div class="notebook-grid">
+              <label class="nb-field">
+                <span>Procedure</span>
+                <textarea id="exp-procedure" rows="6" placeholder="Step-by-step experimental setup, addition order, temperature ramp..."></textarea>
+              </label>
+              <label class="nb-field">
+                <span>Workup &amp; Purification</span>
+                <textarea id="exp-workup" rows="6" placeholder="Quench, extraction, drying agent, column chromatography eluent & fractions..."></textarea>
+              </label>
+              <label class="nb-field">
+                <span>Observations</span>
+                <textarea id="exp-observations" rows="4" placeholder="Color changes, precipitates, exotherm, gas evolution, TLC changes..."></textarea>
+              </label>
+              <label class="nb-field">
+                <span>Conclusion / Next Step</span>
+                <textarea id="exp-conclusion" rows="4" placeholder="Outcome summary, mechanistic hypothesis, planned follow-up conditions..."></textarea>
+              </label>
+            </div>
+          </section>
+
+          <!-- Section 4: TLC Studio -->
+          <section id="sec-tlc" class="card">
+            <div class="card-header">
+              <h2>TLC Studio</h2>
+              <div class="card-actions">
+                <button id="btn-add-tlc" class="btn btn-outline btn-sm">+ Add TLC Plate</button>
+              </div>
+            </div>
+            <div id="tlc-tabs" class="tlc-tabs"></div>
+            <div id="tlc-workspace" class="tlc-workspace"></div>
+          </section>
+
+          <!-- Section 5: NMR & Analytical Attachments -->
+          <section id="sec-nmr" class="card">
+            <div class="card-header">
+              <h2>NMR &amp; Analytical Attachments</h2>
+            </div>
+
+            <div class="upload-bar">
+              <div id="drop-zone" class="drop-zone">
+                <div class="drop-text">
+                  <strong>Drop spectra or files here</strong> (<code>.csv</code>, <code>.txt</code>, <code>.jdx</code>, <code>.dx</code>, <code>.pdf</code>, <code>.png</code>, <code>.mnova</code>, <code>.zip</code>)
+                </div>
+                <label class="btn btn-outline btn-sm file-btn">
+                  Browse Files
+                  <input id="att-file-input" type="file" multiple hidden />
+                </label>
+              </div>
+              <div class="upload-meta">
+                <select id="att-category">
+                  <option value="1H NMR">1H NMR</option>
+                  <option value="13C NMR">13C NMR</option>
+                  <option value="2D NMR">2D NMR</option>
+                  <option value="HRMS">HRMS</option>
+                  <option value="LC-MS">LC-MS</option>
+                  <option value="GC-MS">GC-MS</option>
+                  <option value="IR">IR</option>
+                  <option value="TLC Photo">TLC Photo</option>
+                  <option value="PDF">PDF</option>
+                  <option value="Other">Other</option>
+                </select>
+                <input id="att-notes" type="text" placeholder="Optional note (e.g. CDCl3, 400 MHz, crude)..." />
+              </div>
+            </div>
+
+            <div id="att-list" class="att-list"></div>
+            <div id="preview-panel" class="preview-panel hidden"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Reagent Autocomplete Dropdown (shared floating menu) -->
+  <div id="autocomplete-menu" class="autocomplete-menu hidden"></div>
+
+  <!-- 2D Molecule Sketcher Modal -->
+  <div id="sketcher-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="sketcher-title">2D Structure Sketcher</h3>
+          <div class="modal-sub">100% offline canvas · RDKit-powered properties · ChemDraw .cdxml compatible</div>
+        </div>
+        <button id="sketcher-close" class="btn btn-ghost btn-sm">&times;</button>
+      </div>
+
+      <div class="sketcher-query-bar">
+        <input id="sketcher-query" type="text" placeholder="输入试剂名、化学式或金属催化剂（如 K2CO3, Pd(PPh3)4, Pd2(dba)3, NiCl2(dme), XPhos Pd G3, CuI）..." />
+        <button id="sketcher-resolve" class="btn btn-primary btn-sm">Resolve / Load</button>
+      </div>
+
+      <div class="sketcher-smiles-bar">
+        <input id="sketcher-smiles" type="text" placeholder="Or paste SMILES (e.g. COc1ccc(Br)cc1) and press Enter or Load..." />
+        <button id="sketcher-load-smiles" class="btn btn-outline btn-sm">Load SMILES</button>
+        <label class="btn btn-outline btn-sm file-btn">
+          Load .cdxml
+          <input id="sketcher-cdxml-input" type="file" accept=".cdxml,.xml" hidden />
+        </label>
+        <button id="sketcher-clean" class="btn btn-outline btn-sm">Clean 2D (RDKit)</button>
+      </div>
+
+      <div class="sketcher-body">
+        <div class="sketcher-toolbar">
+          <div class="tool-group-label">Tools</div>
+          <button class="tool-btn active" data-tool="bond-1" title="Single Bond">/</button>
+          <button class="tool-btn" data-tool="bond-2" title="Double Bond">=</button>
+          <button class="tool-btn" data-tool="bond-3" title="Triple Bond">≡</button>
+          <button class="tool-btn" data-tool="bond-wedge" title="Wedge Bond">▲</button>
+          <button class="tool-btn" data-tool="bond-dash" title="Dash Bond">⋮</button>
+          <button class="tool-btn" data-tool="select" title="Select / Move">✥</button>
+          <button class="tool-btn" data-tool="erase" title="Erase Atom/Bond">⌫</button>
+
+          <div class="tool-group-label">Rings</div>
+          <button class="tool-btn" data-tool="ring-benzene" title="Benzene">Ph</button>
+          <button class="tool-btn" data-tool="ring-6" title="Cyclohexane">⬡</button>
+          <button class="tool-btn" data-tool="ring-5" title="Cyclopentane">⬠</button>
+          <button class="tool-btn" data-tool="ring-4" title="Cyclobutane">□</button>
+          <button class="tool-btn" data-tool="ring-3" title="Cyclopropane">△</button>
+
+          <div class="tool-group-label">Charge</div>
+          <button class="tool-btn" data-tool="charge-plus" title="Formal Charge +">+</button>
+          <button class="tool-btn" data-tool="charge-minus" title="Formal Charge -">−</button>
+
+          <div class="tool-group-label">Actions</div>
+          <button id="sketcher-undo" class="tool-btn" title="Undo">↩</button>
+          <button id="sketcher-redo" class="tool-btn" title="Redo">↪</button>
+          <button id="sketcher-clear" class="tool-btn" title="Clear Canvas">✕</button>
+        </div>
+
+        <div class="sketcher-canvas-wrap">
+          <div class="sketcher-stage">
+            <canvas id="sketcher-canvas" width="660" height="360"></canvas>
+            <div id="sketcher-formula-preview" class="formula-preview-overlay hidden">
+              <div id="sketcher-formula-svg"></div>
+              <div id="sketcher-formula-meta" class="formula-preview-meta"></div>
+              <button id="sketcher-draw-manually" type="button" class="btn btn-outline btn-xs">Switch to Canvas to Draw Manually</button>
+            </div>
+          </div>
+
+          <div class="atom-palette" id="atom-palette">
+            <span id="active-atom-badge" class="active-atom-badge">Brush: C</span>
+            <span class="palette-lbl">Organic:</span>
+            <button class="atom-btn active" data-atom="C">C</button>
+            <button class="atom-btn" data-atom="N">N</button>
+            <button class="atom-btn" data-atom="O">O</button>
+            <button class="atom-btn" data-atom="S">S</button>
+            <button class="atom-btn" data-atom="P">P</button>
+            <button class="atom-btn" data-atom="F">F</button>
+            <button class="atom-btn" data-atom="Cl">Cl</button>
+            <button class="atom-btn" data-atom="Br">Br</button>
+            <button class="atom-btn" data-atom="I">I</button>
+            <button class="atom-btn" data-atom="B">B</button>
+            <button class="atom-btn" data-atom="Si">Si</button>
+          </div>
+          <div class="atom-palette metal-palette" id="metal-palette">
+            <span class="palette-lbl">Metals:</span>
+            <button class="atom-btn atom-metal" data-atom="Pd">Pd</button>
+            <button class="atom-btn atom-metal" data-atom="Cu">Cu</button>
+            <button class="atom-btn atom-metal" data-atom="Ni">Ni</button>
+            <button class="atom-btn atom-metal" data-atom="Fe">Fe</button>
+            <button class="atom-btn atom-metal" data-atom="Co">Co</button>
+            <button class="atom-btn atom-metal" data-atom="Mn">Mn</button>
+            <button class="atom-btn atom-metal" data-atom="Ru">Ru</button>
+            <button class="atom-btn atom-metal" data-atom="Rh">Rh</button>
+            <button class="atom-btn atom-metal" data-atom="Ir">Ir</button>
+            <button class="atom-btn atom-metal" data-atom="Pt">Pt</button>
+            <button class="atom-btn atom-metal" data-atom="Au">Au</button>
+            <button class="atom-btn atom-metal" data-atom="Ag">Ag</button>
+            <button class="atom-btn atom-metal" data-atom="Li">Li</button>
+            <button class="atom-btn atom-metal" data-atom="Na">Na</button>
+            <button class="atom-btn atom-metal" data-atom="K">K</button>
+            <button class="atom-btn atom-metal" data-atom="Cs">Cs</button>
+            <button class="atom-btn atom-metal" data-atom="Mg">Mg</button>
+            <button class="atom-btn atom-metal" data-atom="Zn">Zn</button>
+            <input id="sketcher-custom-atom" class="custom-atom-input" type="text" maxlength="3" placeholder="Any (Sn,Ti...)" />
+            <button id="sketcher-set-atom" type="button" class="btn btn-outline btn-xs">Use</button>
+            <button id="sketcher-pt-toggle" type="button" class="btn btn-outline btn-xs">Periodic Table</button>
+          </div>
+          <div id="sketcher-pt-drawer" class="pt-drawer hidden"></div>
+        </div>
+      </div>
+
+      <div class="sketcher-footer">
+        <div id="sketcher-props" class="sketcher-props">Type a name/formula/catalyst, paste SMILES, or draw directly on the canvas.</div>
+        <div class="modal-actions">
+          <button id="sketcher-save-lib" class="btn btn-outline btn-sm" title="Save to your personal local library (data/custom_reagents.json)">Save to My Library</button>
+          <button id="sketcher-copy-smiles" class="btn btn-outline btn-sm">Copy SMILES</button>
+          <button id="sketcher-cancel" class="btn btn-outline btn-sm">Cancel</button>
+          <button id="sketcher-apply" class="btn btn-primary btn-sm">Apply to Row</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/js/api.js?v=1.0.4"></script>
+  <script src="/static/js/stoichiometry.js?v=1.0.4"></script>
+  <script src="/static/js/mol-editor.js?v=1.0.4"></script>
+  <script src="/static/js/tlc-drawer.js?v=1.0.4"></script>
+  <script src="/static/js/nmr-viewer.js?v=1.0.4"></script>
+  <script src="/static/js/app.js?v=1.0.4"></script>
+</body>
+</html>
